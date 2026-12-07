@@ -29,6 +29,7 @@ import org.hibernate.annotations.UpdateTimestamp;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 
+// Entity representing a menu item in Cymbal Eats
 @Entity
 public class Menu extends PanacheEntity {
     
