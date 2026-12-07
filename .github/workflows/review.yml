@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Install Antigravity CLI
         run: |
@@ -42,6 +44,7 @@ jobs:
             },
             "model": "${{ secrets.GEMINI_MODEL }}",
             "trustedWorkspaces": [
+              "${GITHUB_WORKSPACE}",
               "${GITHUB_WORKSPACE%/*}"
             ],
             "permissions": {
@@ -52,8 +55,17 @@ jobs:
                 "command(git status)",
                 "command(git show)",
                 "command(git branch)",
+                "command(git rev-parse)",
+                "command(git ls-files)",
+                "command(git diff-tree)",
                 "command(grep)",
-                "command(find)"
+                "command(rg)",
+                "command(find)",
+                "command(ls)",
+                "command(cat)",
+                "command(head)",
+                "command(tail)",
+                "command(wc)"
               ],
               "deny": [
                 "write_file(*)",
@@ -74,4 +86,10 @@ jobs:
 
       - name: Run Code Review
         run: |
-          agy --mode plan -p "Review the recent code changes and modified modules in this repository. Check that classes, functions, and APIs are properly documented, identify potential bugs or maintainability issues, and provide actionable suggestions for improvement in Markdown format." | tee -a "$GITHUB_STEP_SUMMARY"
+          agy --mode plan --log-file /tmp/agy.log -p "Review the recent code changes and modified modules in this repository. Check that classes, functions, and APIs are properly documented, identify potential bugs or maintainability issues, and provide actionable suggestions for improvement in Markdown format." > /tmp/review.md
+          if [ ! -s /tmp/review.md ]; then
+            echo "No review output produced. Inspecting CLI log for permission/settings diagnostics:" >&2
+            grep -iE "permission|denied|settings|error|command" /tmp/agy.log | tail -n 60 >&2 || true
+            exit 1
+          fi
+          cat /tmp/review.md | tee -a "$GITHUB_STEP_SUMMARY"
