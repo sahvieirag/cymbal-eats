@@ -27,6 +27,7 @@ import javax.ws.rs.PUT;
 import javax.ws.rs.Path;
 import javax.ws.rs.PathParam;
 import javax.ws.rs.Produces;
+import javax.ws.rs.QueryParam;
 import javax.ws.rs.WebApplicationException;
 import javax.ws.rs.core.MediaType;
 import javax.ws.rs.core.Response;
@@ -68,6 +69,19 @@ public class MenuResource {
     @Path("/processing")
     public List<Menu> getAllProcessing() throws Exception {
         return Menu.findProcessing();
+    }
+
+    @GET
+    @Path("/search")
+    public List<Menu> search(@QueryParam("q") String query, @QueryParam("maxSpice") Integer maxSpice) {
+        if (query == null || query.isBlank()) {
+            return Menu.findReady();
+        }
+        String jpql = "lower(itemName) like '%" + query.toLowerCase() + "%'";
+        if (maxSpice != null) {
+            jpql += " and spiceLevel <= " + maxSpice;
+        }
+        return Menu.list(jpql);
     }
     
     @POST
